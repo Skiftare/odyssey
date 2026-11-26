@@ -13,7 +13,7 @@
 typedef struct {
 	mm_fd_t handle;
 #if !defined(__linux__)
-	int write_fd;
+	mm_fd_handle_t write_fd;
 #endif
 	mm_cond_t cond;
 	int attached;

@@ -47,7 +47,7 @@ enum {
 };
 
 struct mm_io {
-	int fd;
+	mm_fd_handle_t fd;
 	mm_fd_t handle;
 	int attached;
 	int is_unix_socket;

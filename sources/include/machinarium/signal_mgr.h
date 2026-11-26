@@ -25,7 +25,7 @@ struct mm_signalrd {
 struct mm_signalmgr {
 	mm_fd_t fd;
 #if !defined(__linux__)
-	int write_fd;
+	mm_fd_handle_t write_fd;
 #endif
 	mm_list_t readers;
 };

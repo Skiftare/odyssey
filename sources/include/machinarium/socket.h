@@ -7,30 +7,32 @@
  */
 
 #include <sys/socket.h>
+#include <machinarium/fd.h>
 
-int mm_socket(int, int, int);
-int mm_socket_eventfd(unsigned int, int *);
-int mm_socket_set_nonblock(int, int);
-int mm_socket_set_nodelay(int, int);
-int mm_socket_set_keepalive(int fd, int enable, int delay, int interval,
-			    int keep_count, int usr_timeout);
+mm_fd_handle_t mm_socket(int, int, int);
+mm_fd_handle_t mm_socket_eventfd(unsigned int, mm_fd_handle_t *);
+int mm_socket_set_nonblock(mm_fd_handle_t, int);
+int mm_socket_set_nodelay(mm_fd_handle_t, int);
+int mm_socket_set_keepalive(mm_fd_handle_t fd, int enable, int delay,
+			    int interval, int keep_count, int usr_timeout);
 int mm_socket_advice_keepalive_usr_timeout(int delay, int interval,
 					   int keep_count);
-int mm_socket_set_nosigpipe(int, int);
-int mm_socket_set_reuseaddr(int, int);
-int mm_socket_set_reuseport(int, int);
-int mm_socket_set_nolinger(int fd, int enable);
-int mm_socket_set_ipv6only(int, int);
-int mm_socket_error(int);
-int mm_socket_connect(int, struct sockaddr *);
-int mm_socket_bind(int, struct sockaddr *);
-int mm_socket_listen(int, int);
-int mm_socket_accept(int, struct sockaddr *, socklen_t *);
-int mm_socket_write(int, const void *, int);
-int mm_socket_writev(int, const struct iovec *, int);
-int mm_socket_read(int, void *, int);
-int mm_socket_getsockname(int, struct sockaddr *, socklen_t *);
-int mm_socket_getpeername(int, struct sockaddr *, socklen_t *);
+int mm_socket_set_nosigpipe(mm_fd_handle_t, int);
+int mm_socket_set_reuseaddr(mm_fd_handle_t, int);
+int mm_socket_set_reuseport(mm_fd_handle_t, int);
+int mm_socket_set_nolinger(mm_fd_handle_t fd, int enable);
+int mm_socket_set_ipv6only(mm_fd_handle_t, int);
+int mm_socket_error(mm_fd_handle_t);
+int mm_socket_connect(mm_fd_handle_t, struct sockaddr *);
+int mm_socket_bind(mm_fd_handle_t, struct sockaddr *);
+int mm_socket_listen(mm_fd_handle_t, int);
+mm_fd_handle_t mm_socket_accept(mm_fd_handle_t, struct sockaddr *,
+				 socklen_t *);
+int mm_socket_write(mm_fd_handle_t, const void *, int);
+int mm_socket_writev(mm_fd_handle_t, const struct iovec *, int);
+int mm_socket_read(mm_fd_handle_t, void *, int);
+int mm_socket_getsockname(mm_fd_handle_t, struct sockaddr *, socklen_t *);
+int mm_socket_getpeername(mm_fd_handle_t, struct sockaddr *, socklen_t *);
 int mm_socket_getaddrinfo(char *, char *, struct addrinfo *,
 			  struct addrinfo **);
-int mm_socket_read_pending(int fd);
+int mm_socket_read_pending(mm_fd_handle_t fd);
