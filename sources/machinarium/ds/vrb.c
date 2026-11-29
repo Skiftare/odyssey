@@ -1,12 +1,17 @@
-#include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 
-#include <unistd.h>
+#if defined(_WIN32)
+#include <winsock2.h>
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <stdio.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
-#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 #include <machinarium/ds/vrb.h>
 #include <machinarium/macro.h>
@@ -15,7 +20,14 @@
 
 static size_t align_by_pagesize(size_t capacity)
 {
-	size_t page_size = sysconf(_SC_PAGESIZE);
+	size_t page_size;
+#if defined(_WIN32)
+	SYSTEM_INFO system_info;
+	GetSystemInfo(&system_info);
+	page_size = system_info.dwPageSize;
+#else
+	page_size = sysconf(_SC_PAGESIZE);
+#endif
 
 	if (capacity == 0) {
 		return page_size;
@@ -24,6 +36,97 @@ static size_t align_by_pagesize(size_t capacity)
 	return (capacity + page_size - 1) & ~(page_size - 1);
 }
 
+#if defined(_WIN32)
+static int mm_vrb_windows_error_to_errno(DWORD error)
+{
+	switch (error) {
+	case ERROR_NOT_ENOUGH_MEMORY:
+	case ERROR_OUTOFMEMORY:
+	case ERROR_COMMITMENT_LIMIT:
+		return ENOMEM;
+	case ERROR_INVALID_ADDRESS:
+	case ERROR_INVALID_PARAMETER:
+	case ERROR_MAPPED_ALIGNMENT:
+		return EINVAL;
+	default:
+		return EIO;
+	}
+}
+
+static int mm_vrb_create_mapping(mm_virtual_rbuf_t *vrb)
+{
+	HANDLE section = NULL;
+	void *placeholder1 = NULL;
+	void *placeholder2 = NULL;
+	void *view1 = NULL;
+	void *view2 = NULL;
+	DWORD error;
+
+	placeholder1 =
+		VirtualAlloc2(NULL, NULL, 2 * vrb->capacity,
+			      MEM_RESERVE | MEM_RESERVE_PLACEHOLDER,
+			      PAGE_NOACCESS, NULL, 0);
+	if (placeholder1 == NULL) {
+		goto error;
+	}
+
+	if (!VirtualFree(placeholder1, vrb->capacity,
+			 MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER)) {
+		goto error;
+	}
+	placeholder2 = (uint8_t *)placeholder1 + vrb->capacity;
+
+	ULARGE_INTEGER mapping_size;
+	mapping_size.QuadPart = vrb->capacity;
+	section = CreateFileMappingW(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE,
+				     mapping_size.HighPart,
+				     mapping_size.LowPart, NULL);
+	if (section == NULL) {
+		goto error;
+	}
+
+	view1 = MapViewOfFile3(section, NULL, placeholder1, 0, vrb->capacity,
+			      MEM_REPLACE_PLACEHOLDER, PAGE_READWRITE, NULL, 0);
+	if (view1 == NULL) {
+		goto error;
+	}
+	placeholder1 = NULL;
+
+	view2 = MapViewOfFile3(section, NULL, placeholder2, 0, vrb->capacity,
+			      MEM_REPLACE_PLACEHOLDER, PAGE_READWRITE, NULL, 0);
+	if (view2 == NULL) {
+		goto error;
+	}
+	placeholder2 = NULL;
+
+	vrb->data = view1;
+	CloseHandle(section);
+	return 0;
+
+error:
+	error = GetLastError();
+	if (section != NULL) {
+		CloseHandle(section);
+	}
+	if (placeholder1 != NULL) {
+		VirtualFree(placeholder1, 0, MEM_RELEASE);
+	}
+	if (placeholder2 != NULL) {
+		VirtualFree(placeholder2, 0, MEM_RELEASE);
+	}
+	if (view1 != NULL) {
+		UnmapViewOfFile(view1);
+	}
+	if (view2 != NULL) {
+		UnmapViewOfFile(view2);
+	}
+
+	int err = mm_vrb_windows_error_to_errno(error);
+	errno = err;
+	mm_errno_set(err);
+	return -1;
+}
+#else
 static int mm_vrb_create_backing_fd(void)
 {
 #if defined(__linux__)
@@ -57,6 +160,7 @@ static int mm_vrb_create_backing_fd(void)
 	return fd;
 #endif
 }
+#endif
 
 mm_virtual_rbuf_t *mm_virtual_rbuf_create(size_t capacity)
 {
@@ -69,6 +173,13 @@ mm_virtual_rbuf_t *mm_virtual_rbuf_create(size_t capacity)
 
 	vrb->capacity = align_by_pagesize(capacity);
 
+#if defined(_WIN32)
+	if (mm_vrb_create_mapping(vrb) == -1) {
+		mm_free(vrb);
+		return NULL;
+	}
+	return vrb;
+#else
 	int fd = mm_vrb_create_backing_fd();
 	if (fd < 0) {
 		mm_errno_set(errno);
@@ -111,16 +222,22 @@ mm_virtual_rbuf_t *mm_virtual_rbuf_create(size_t capacity)
 	}
 
 	memset(original, 0, vrb->capacity);
-
 	close(fd);
-
 	return vrb;
+#endif
+
+	
 }
 
 void mm_virtual_rbuf_free(mm_virtual_rbuf_t *vrb)
 {
 	if (vrb->data != NULL) {
+#if defined(_WIN32)
+		UnmapViewOfFile(vrb->data + vrb->capacity);
+		UnmapViewOfFile(vrb->data);
+#else
 		munmap(vrb->data, 2 * vrb->capacity);
+#endif
 	}
 
 	mm_free(vrb);

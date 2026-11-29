@@ -17,9 +17,30 @@
 #include <machinarium/machinarium.h>
 #include <machinarium/memory.h>
 
+#if defined(_WIN32)
+static int mm_from_windowsfilerror_to_posixerror(DWORD err)
+{
+	int res;
+	switch (err) {
+	case ERROR_FILE_NOT_FOUND:
+		res = ENOENT;
+		break;
+
+	default:
+		res = EACCES;
+		break;
+	}
+	return res;
+}
+#endif
+
 int mm_file_open(const char *path, int flags, int mode)
 {
+#if defined(_WIN32)
+	return open(path, flags | _O_NOINHERIT, mode);
+#else
 	return open(path, flags | O_CLOEXEC, mode);
+#endif
 }
 
 int mm_file_close(int fd)
@@ -186,5 +207,35 @@ int mm_file_flock(int fd, int operation)
 
 int mm_file_open_dir(const char *path)
 {
+#if defined(_WIN32)
+	SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, FALSE };
+	HANDLE hDir = CreateFileA(
+		path, GENERIC_READ,
+		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &sa,
+		OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+
+	if (hDir == INVALID_HANDLE_VALUE) {
+		DWORD err = GetLastError();
+		errno = mm_from_windowsfilerror_to_posixerror(err);
+		return -1;
+	}
+
+	// Аналог проверки O_DIRECTORY (убеждаемся, что открыта именно папка, а не файл)
+	BY_HANDLE_FILE_INFORMATION fileInfo;
+	if (!GetFileInformationByHandle(hDir, &fileInfo) ||
+	    !(fileInfo.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+		CloseHandle(hDir);
+		errno = ENOTDIR;
+		return -1;
+	}
+
+	int fd = _open_osfhandle((intptr_t)hDir, _O_RDONLY);
+	if (fd == -1) {
+		CloseHandle(hDir);
+		return -1;
+	}
+	return fd;
+#else
 	return open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+#endif
 }

@@ -115,7 +115,7 @@ set(od_src
     instance.c
     duration.c
     misc.c
-    io.c
+    od_io.c
     tdigest.c
     module.c
     attach.c

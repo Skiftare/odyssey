@@ -176,8 +176,14 @@ if (APPLE)
     set(od_libraries "")
 elseif (WIN32)
     find_package(libuv CONFIG REQUIRED)
+    # MinGW hides VirtualAlloc2 and MapViewOfFile3 unless the target is Windows 10 1803 or newer. Without this, both calls fail to compile with "implicit declaration of function".
+    add_compile_definitions(
+        _WIN32_WINNT=0x0A00
+        NTDDI_VERSION=0x0A000005
+    )
 
-    set(od_libraries "ws2_32" "regex")
+    # onecore is the Windows SDK import library that resolves VirtualAlloc2 and MapViewOfFile3 at link time.
+    set(od_libraries "ws2_32" "onecore" "regex")
     if (TARGET libuv::uv_a)
         list(APPEND od_libraries libuv::uv_a)
     elseif (TARGET libuv::uv)

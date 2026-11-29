@@ -16,7 +16,7 @@
 #include <util.h>
 #include <server.h>
 #include <backend.h>
-#include <io.h>
+#include <od_io.h>
 #include <pstmt.h>
 #include <sql_pstmt.h>
 #include <sql/full/parser.h>
