@@ -9,6 +9,14 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+#if defined(_WIN32)
+#include <uv.h>
+typedef uv_stat_t mm_stat_t;
+#else
+#include <sys/stat.h>
+typedef struct stat mm_stat_t;
+#endif
+
 int mm_file_open(const char *, int, int);
 int mm_file_close(int);
 ssize_t mm_file_read(int, void *, size_t);
@@ -23,8 +31,8 @@ int mm_file_write_all(int, const void *, size_t);
 int mm_file_read_all(const char *, char **, size_t *);
 
 int mm_file_fsync(int);
-int mm_file_fstat(int, struct stat *);
-int mm_file_lstat(const char *, struct stat *);
+int mm_file_fstat(int, mm_stat_t *);
+int mm_file_lstat(const char *, mm_stat_t *);
 
 /* 1 = the fd refers to a regular file, 0 = not, -1 = error (errno set). */
 int mm_file_is_regular(int);
@@ -35,7 +43,7 @@ int mm_file_is_regular(int);
  * not a socket, -1 = error incl. a missing path (errno set, ENOENT
  * included).
  */
-int mm_file_is_socket(const char *, dev_t *, ino_t *);
+int mm_file_is_socket(const char *, uint64_t *, uint64_t *);
 int mm_file_unlink(const char *);
 int mm_file_rename(const char *, const char *);
 int mm_file_chmod(const char *, mode_t);

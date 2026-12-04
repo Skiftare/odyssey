@@ -15,7 +15,7 @@
 #include <backend.h>
 #include <od_memory.h>
 #include <relay.h>
-#include <io.h>
+#include <od_io.h>
 #include <util.h>
 #include <frontend.h>
 #include <instance.h>

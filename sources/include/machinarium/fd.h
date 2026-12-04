@@ -7,6 +7,14 @@
  */
 
 /* machinarium file descriptor */
+#if defined(_WIN32)
+#include <winsock2.h>
+typedef SOCKET mm_fd_handle_t;
+#define MM_FD_INVALID INVALID_SOCKET
+#else
+typedef int mm_fd_handle_t;
+#define MM_FD_INVALID (-1)
+#endif
 
 typedef struct mm_fd mm_fd_t;
 
@@ -20,8 +28,9 @@ enum {
 typedef void (*mm_fd_callback_t)(mm_fd_t *);
 
 struct mm_fd {
-	int fd;
+	mm_fd_handle_t fd;
 	int mask;
+	void *poll_handle; //there mm_uv_watcher_t * will be store
 	mm_fd_callback_t on_read;
 	void *on_read_arg;
 	mm_fd_callback_t on_write;

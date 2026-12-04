@@ -29,8 +29,8 @@ struct od_system_server {
 	/* Unix listener ownership, protected by a lock held until cleanup. */
 	char *unix_socket_path;
 	int unix_socket_lock_fd;
-	dev_t unix_socket_dev;
-	ino_t unix_socket_ino;
+	uint64_t unix_socket_dev;
+	uint64_t unix_socket_ino;
 	bool unix_socket_owned;
 	od_list_t link;
 	od_id_t sid;

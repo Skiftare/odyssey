@@ -10,7 +10,7 @@
 
 #include <misc.h>
 #include <readahead.h>
-#include <io.h>
+#include <od_io.h>
 
 static int write_do_duplex_step(od_io_t *io, int no_buf_fail)
 {

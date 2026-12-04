@@ -47,7 +47,7 @@ enum {
 };
 
 struct mm_io {
-	int fd;
+	mm_fd_handle_t fd;
 	mm_fd_t handle;
 	int attached;
 	int is_unix_socket;
@@ -132,3 +132,5 @@ void mm_io_set_deadline(mm_io_t *io, uint32_t timeout_ms);
 int mm_io_wait_deadline(mm_io_t *io);
 
 int mm_io_poll(mm_io_t *io);
+
+int mm_io_rearm(mm_io_t *, int default_mask);
