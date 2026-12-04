@@ -27,6 +27,7 @@
 #if defined(_WIN32)
 #include <machinarium/memory.h>
 #include <uv.h>
+#include <machinarium/win32_error.h>
 #endif
 
 #if defined(__linux__)
@@ -37,66 +38,13 @@
 #define MM_TCP_KEEPIDLE TCP_KEEPIDLE
 #endif
 
+
 #if defined(_WIN32)
-static int mm_from_windows_to_posix_error(int windowserror)
-{
-	int rc;
-	switch (windowserror) {
-	case WSAEWOULDBLOCK:
-		rc = EAGAIN;
-		break;
-	case WSAEINTR:
-		rc = EINTR;
-		break;
-	case WSAEINPROGRESS:
-		rc = EINPROGRESS;
-		break;
-	case WSAECONNRESET:
-		rc = ECONNRESET;
-		break;
-	case WSAECONNABORTED:
-		rc = ECONNABORTED;
-		break;
-	case WSAECONNREFUSED:
-		rc = ECONNREFUSED;
-		break;
-	case WSAETIMEDOUT:
-		rc = ETIMEDOUT;
-		break;
-	case WSAENOTCONN:
-		rc = ENOTCONN;
-		break;
-	case WSAEADDRINUSE:
-		rc = EADDRINUSE;
-		break;
-	case WSAEADDRNOTAVAIL:
-		rc = EADDRNOTAVAIL;
-		break;
-	case WSAENETUNREACH:
-		rc = ENETUNREACH;
-		break;
-	case WSAEHOSTUNREACH:
-		rc = EHOSTUNREACH;
-		break;
-	case WSAEINVAL:
-		rc = EINVAL;
-		break;
-	case WSAENOBUFS:
-		rc = ENOBUFS;
-		break;
-
-	default:
-		rc = EIO;
-		break;
-	}
-	return rc;
-}
-
 static int mm_adapter_windowserror_to_errno(int rc)
 {
 	int wsa_error = rc == SOCKET_ERROR ? WSAGetLastError() : 0;
 	if (rc == SOCKET_ERROR) {
-		errno = mm_from_windows_to_posix_error(wsa_error);
+		errno = mm_winsock_error_to_errno(wsa_error);
 	}
 	return rc;
 }
@@ -105,7 +53,7 @@ static mm_fd_handle_t mm_adapter_windows_socket_to_errno(mm_fd_handle_t fd)
 {
 	if (fd == MM_FD_INVALID) {
 		int wsaerror = WSAGetLastError();
-		errno = mm_from_windows_to_posix_error(wsaerror);
+		errno = mm_winsock_error_to_errno(wsaerror);
 	}
 	return fd;
 }
@@ -384,7 +332,7 @@ int mm_socket_error(mm_fd_handle_t fd)
 	}
 #if defined(_WIN32)
 	if (error != 0) {
-		error = mm_from_windows_to_posix_error(error);
+		error = mm_winsock_error_to_errno(error);
 	}
 #endif
 	return error;
@@ -515,7 +463,7 @@ int mm_socket_writev(mm_fd_handle_t fd, const struct iovec *iov, int iovc)
 	}
 
 	if (rc == SOCKET_ERROR) {
-		errno = mm_from_windows_to_posix_error(wsa_error);
+		errno = mm_winsock_error_to_errno(wsa_error);
 		return -1;
 	}
 	return (int)bytes_sent;

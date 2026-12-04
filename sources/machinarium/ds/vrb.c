@@ -17,6 +17,9 @@
 #include <machinarium/macro.h>
 #include <machinarium/memory.h>
 #include <machinarium/machine.h>
+#if defined(_WIN32)
+#include <machinarium/win32_error.h>
+#endif
 
 static size_t align_by_pagesize(size_t capacity)
 {
@@ -36,23 +39,8 @@ static size_t align_by_pagesize(size_t capacity)
 	return (capacity + page_size - 1) & ~(page_size - 1);
 }
 
-#if defined(_WIN32)
-static int mm_vrb_windows_error_to_errno(DWORD error)
-{
-	switch (error) {
-	case ERROR_NOT_ENOUGH_MEMORY:
-	case ERROR_OUTOFMEMORY:
-	case ERROR_COMMITMENT_LIMIT:
-		return ENOMEM;
-	case ERROR_INVALID_ADDRESS:
-	case ERROR_INVALID_PARAMETER:
-	case ERROR_MAPPED_ALIGNMENT:
-		return EINVAL;
-	default:
-		return EIO;
-	}
-}
 
+#if defined(_WIN32)
 static int mm_vrb_create_mapping(mm_virtual_rbuf_t *vrb)
 {
 	HANDLE section = NULL;
@@ -121,7 +109,7 @@ error:
 		UnmapViewOfFile(view2);
 	}
 
-	int err = mm_vrb_windows_error_to_errno(error);
+	int err = mm_win32_error_to_errno(error);
 	errno = err;
 	mm_errno_set(err);
 	return -1;

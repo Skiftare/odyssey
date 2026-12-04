@@ -160,8 +160,8 @@ static void od_system_unix_socket_release(od_system_server_t *server)
 		 * allows removing the socket, so the residual race grants
 		 * no additional privileges (Coverity TOCTOU is accepted).
 		 */
-		dev_t dev;
-		ino_t ino;
+		uint64_t dev;
+		uint64_t ino;
 		int rc =
 			mm_file_is_socket(server->unix_socket_path, &dev, &ino);
 		if (rc == -1) {
@@ -228,8 +228,8 @@ static int od_system_unix_socket_prepare(od_system_server_t *server,
 		return -1;
 	}
 
-	dev_t sock_dev;
-	ino_t sock_ino;
+	uint64_t sock_dev;
+	uint64_t sock_ino;
 	rc = mm_file_is_socket(addr->sun_path, &sock_dev, &sock_ino);
 	if (rc == -1) {
 		return errno == ENOENT ? 0 : -1;
@@ -275,8 +275,8 @@ static int od_system_unix_socket_prepare(od_system_server_t *server,
 	 * removing it, so the race grants no additional privileges
 	 * (Coverity TOCTOU is accepted).
 	 */
-	dev_t current_dev;
-	ino_t current_ino;
+	uint64_t current_dev;
+	uint64_t current_ino;
 	rc = mm_file_is_socket(addr->sun_path, &current_dev, &current_ino);
 	if (rc == -1) {
 		return errno == ENOENT ? 0 : -1;
@@ -652,8 +652,8 @@ static inline od_retcode_t od_system_server_start(od_system_t *system,
 
 	/* chmod */
 	if (server->addr == NULL) {
-		dev_t dev;
-		ino_t ino;
+		uint64_t dev;
+		uint64_t ino;
 		int is_sock =
 			mm_file_is_socket(server->unix_socket_path, &dev, &ino);
 		if (is_sock == -1) {

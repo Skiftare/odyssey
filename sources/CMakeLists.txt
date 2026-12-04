@@ -171,7 +171,9 @@ else()
 endif()
 
 if (WIN32)
-    list(APPEND od_src port/win32/mman.c)
+    list(APPEND od_src
+        machinarium/win32_error.c
+        port/win32/mman.c)
 endif()
 
 message(STATUS "Poll backend: ${CMAKE_SYSTEM_NAME}")
